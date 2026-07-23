@@ -475,20 +475,6 @@ python -m backend.tests.test_api
 
 ---
 
-# 📸 Screenshots
-
-> Add screenshots here
-
-- Login Page
-- Dashboard
-- Upload Dataset
-- Visualizations
-- Chat With Data
-- Forecasting
-- Reports
-
----
-
 # 🌟 Future Enhancements
 
 - Multi-user Collaboration
