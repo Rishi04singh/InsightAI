@@ -1,0 +1,19 @@
+{
+  "name": "data_science_project",
+  "version": "1.0.0",
+  "description": "InsightAI is a full-stack, enterprise-grade AI Business Intelligence and Data Analytics platform. It enables non-technical users to upload raw datasets (CSV, Excel, JSON), receive instant automated data audits and 1-click AI data cleaning, generate interactive visualizations (Plotly & Recharts), ask natural language questions (\"Chat With Your Data\"), generate executive AI business insights & storytelling, train machine learning models (AutoML with XGBoost/LightGBM/Random Forest), perform time-series forecasting & anomaly detection, export comprehensive PDF/PPTX/Excel reports, and access an Admin control panel.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "convex": "^1.42.3"
+  }
+}
