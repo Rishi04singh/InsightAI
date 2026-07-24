@@ -18,12 +18,13 @@ import {
   Wrench,
   ShieldCheck,
   BrainCircuit,
-  ChevronRight
+  ChevronRight,
+  X
 } from "lucide-react";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { t } = useApp();
+  const { t, isMobileMenuOpen, setIsMobileMenuOpen } = useApp();
 
   const NAV_ITEMS = [
     { key: "dashboard", name: t("dashboard"), href: "/", icon: LayoutDashboard },
@@ -41,17 +42,39 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="w-64 border-r border-slate-800/60 bg-slate-950/80 backdrop-blur-xl flex flex-col h-screen sticky top-0 shadow-2xl z-30">
-      {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-slate-800/60 gap-3">
-        <div className="w-9 h-9 rounded-xl gradient-bg flex items-center justify-center shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
-          <BrainCircuit className="w-5 h-5 text-white" />
+    <>
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside 
+        className={`fixed inset-y-0 left-0 z-50 w-64 transform ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        } md:relative md:translate-x-0 transition-transform duration-300 border-r border-slate-800/60 bg-slate-950/95 md:bg-slate-950/80 backdrop-blur-xl flex flex-col h-screen shadow-2xl`}
+      >
+        {/* Brand Header */}
+        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800/60">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl gradient-bg flex items-center justify-center shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
+              <BrainCircuit className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h1 className="font-extrabold text-base tracking-tight gradient-text">InsightAI</h1>
+              <p className="text-[10px] text-indigo-400/80 font-bold uppercase tracking-widest">Enterprise BI</p>
+            </div>
+          </div>
+          {/* Mobile Close Button */}
+          <button 
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg bg-slate-900/50 border border-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-        <div>
-          <h1 className="font-extrabold text-base tracking-tight gradient-text">InsightAI</h1>
-          <p className="text-[10px] text-indigo-400/80 font-bold uppercase tracking-widest">Enterprise BI</p>
-        </div>
-      </div>
 
       {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -62,6 +85,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setIsMobileMenuOpen(false)}
               className={`group relative flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-200 ${
                 isActive
                   ? "bg-gradient-to-r from-indigo-600/20 to-purple-600/10 border border-indigo-500/40 text-white shadow-md shadow-indigo-500/10"
@@ -100,5 +124,6 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }

@@ -5,17 +5,20 @@ import { useApp } from "@/lib/context";
 import { uploadDataset } from "@/lib/api";
 import { Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Database, Sparkles, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useUser } from "@clerk/nextjs";
 
 export default function UploadPage() {
   const { activeDataset, setActiveDataset } = useApp();
+  const { user } = useUser();
   const [loading, setLoading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
   const handleFileUpload = async (files: FileList | File[]) => {
     setLoading(true);
     try {
+      const userId = user?.primaryEmailAddress?.emailAddress || user?.id || "user_demo";
       const fileArray = Array.from(files);
-      const result = await uploadDataset(fileArray);
+      const result = await uploadDataset(fileArray, userId);
       setActiveDataset(result);
     } catch (err: any) {
       alert("Error uploading dataset: " + err.message);

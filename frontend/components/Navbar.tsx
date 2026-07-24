@@ -2,32 +2,33 @@
 
 import React, { useState } from "react";
 import { useApp } from "@/lib/context";
-import { Key, Globe, Database, Sparkles, User, FileSpreadsheet, CheckCircle2, LogIn } from "lucide-react";
+import { Key, Globe, Database, Sparkles, User, FileSpreadsheet, CheckCircle2, LogIn, Moon, Sun, MoonStar, Menu } from "lucide-react";
 import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
 
 export function Navbar() {
-  const { activeDataset, apiKey, setApiKey, language, setLanguage, t, setShowUserModal } = useApp();
+  const { activeDataset, language, setLanguage, t, setShowUserModal, theme, setTheme, isMobileMenuOpen, setIsMobileMenuOpen } = useApp();
   const { isSignedIn, user: clerkUser } = useUser();
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [tempKey, setTempKey] = useState(apiKey);
-
-  const handleSaveKey = () => {
-    setApiKey(tempKey);
-    setShowKeyModal(false);
-  };
 
   return (
     <header className="h-16 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-40 px-6 flex items-center justify-between">
-      {/* Active Dataset Status */}
+      {/* Left side: Menu toggle + Dataset Status */}
       <div className="flex items-center gap-3">
+        {/* Mobile Menu Toggle */}
+        <button 
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="md:hidden p-1.5 -ml-1.5 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
         {activeDataset ? (
-          <div className="flex items-center gap-2.5 bg-indigo-950/50 border border-indigo-800/60 px-3.5 py-1.5 rounded-full text-xs text-indigo-300 shadow-sm">
-            <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-semibold text-white">{activeDataset.filename}</span>
-            <span className="text-slate-600">•</span>
-            <span>{activeDataset.audit.total_rows.toLocaleString()} {t("totalRows").toLowerCase()}</span>
-            <span className="text-slate-600">•</span>
-            <span className="bg-indigo-500/20 text-indigo-200 px-2 py-0.5 rounded font-mono text-[11px] font-semibold border border-indigo-500/30">
+          <div className="flex items-center gap-2.5 bg-indigo-950/50 border border-indigo-800/60 px-3.5 py-1.5 rounded-full text-xs text-indigo-300 shadow-sm max-w-[150px] sm:max-w-none">
+            <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <span className="font-semibold text-white truncate">{activeDataset.filename}</span>
+            <span className="hidden sm:inline text-slate-600">•</span>
+            <span className="hidden sm:inline whitespace-nowrap">{activeDataset.audit.total_rows.toLocaleString()} {t("totalRows").toLowerCase()}</span>
+            <span className="hidden md:inline text-slate-600">•</span>
+            <span className="hidden md:inline whitespace-nowrap bg-indigo-500/20 text-indigo-200 px-2 py-0.5 rounded font-mono text-[11px] font-semibold border border-indigo-500/30">
               Score: {activeDataset.audit.quality_score}%
             </span>
           </div>
@@ -41,8 +42,28 @@ export function Navbar() {
 
       {/* Action Controls */}
       <div className="flex items-center gap-3">
-        {/* Multilingual Selector */}
+        {/* Theme Selector */}
         <div className="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-xl text-xs shadow-sm hover:border-slate-700 transition">
+          {theme === "light" ? (
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+          ) : theme === "midnight" ? (
+            <MoonStar className="w-3.5 h-3.5 text-sky-400" />
+          ) : (
+            <Moon className="w-3.5 h-3.5 text-indigo-400" />
+          )}
+          <select
+            value={theme}
+            onChange={(e) => setTheme(e.target.value)}
+            className="bg-transparent text-slate-200 focus:outline-none cursor-pointer font-medium"
+          >
+            <option value="dark" className="bg-slate-900 text-white">Dark</option>
+            <option value="light" className="bg-slate-900 text-white">Light</option>
+            <option value="midnight" className="bg-slate-900 text-white">Midnight</option>
+          </select>
+        </div>
+
+        {/* Multilingual Selector */}
+        <div className="hidden sm:flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-xl text-xs shadow-sm hover:border-slate-700 transition">
           <Globe className="w-3.5 h-3.5 text-indigo-400" />
           <select
             value={language}
@@ -57,19 +78,6 @@ export function Navbar() {
             <option value="Chinese" className="bg-slate-900 text-white">中文 (Chinese)</option>
           </select>
         </div>
-
-        {/* Gemini API Key Button */}
-        <button
-          onClick={() => setShowKeyModal(true)}
-          className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border font-medium transition ${
-            apiKey
-              ? "bg-emerald-950/50 border-emerald-800/60 text-emerald-300 hover:bg-emerald-900/60 shadow-sm shadow-emerald-900/20"
-              : "bg-amber-950/50 border-amber-800/60 text-amber-300 hover:bg-amber-900/60 shadow-sm shadow-amber-900/20"
-          }`}
-        >
-          <Key className="w-3.5 h-3.5" />
-          <span>{apiKey ? t("keySet") : t("configureKey")}</span>
-        </button>
 
         {/* Clerk Auth Integration */}
         <div className="flex items-center gap-2">
@@ -105,42 +113,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* API Key Modal */}
-      {showKeyModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-lg font-bold text-white">Google Gemini API Key</h3>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Provide your Gemini API Key to unlock live LLM dataset querying, business storytelling, and SQL generation.
-            </p>
-            <input
-              type="password"
-              value={tempKey}
-              onChange={(e) => setTempKey(e.target.value)}
-              placeholder="AIzaSy..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={() => setShowKeyModal(false)}
-                className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveKey}
-                className="px-4 py-2 rounded-xl text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center gap-1.5 shadow-md shadow-indigo-600/30"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Save Key
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

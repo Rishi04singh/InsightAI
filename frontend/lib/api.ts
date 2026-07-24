@@ -33,14 +33,14 @@ export async function convexLoginUser(email: string, password: string) {
   return data.value;
 }
 
-export async function saveConvexActivity(action: string, details: string) {
+export async function saveConvexActivity(action: string, details: string, userId: string = "user_demo") {
   try {
     await fetch(`${CONVEX_URL}/api/mutation`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         path: "projects:logActivity",
-        args: { userId: "user_demo", action, details }
+        args: { userId, action, details }
       })
     });
   } catch (err) {
@@ -48,14 +48,14 @@ export async function saveConvexActivity(action: string, details: string) {
   }
 }
 
-export async function saveConvexProject(title: string, datasetName: string, rowCount: number, colCount: number, qualityScore: number) {
+export async function saveConvexProject(title: string, datasetName: string, rowCount: number, colCount: number, qualityScore: number, userId: string = "user_demo") {
   try {
     await fetch(`${CONVEX_URL}/api/mutation`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         path: "projects:createProject",
-        args: { userId: "user_demo", title, datasetName, rowCount, colCount, qualityScore }
+        args: { userId, title, datasetName, rowCount, colCount, qualityScore }
       })
     });
   } catch (err) {
@@ -63,7 +63,7 @@ export async function saveConvexProject(title: string, datasetName: string, rowC
   }
 }
 
-export async function uploadDataset(inputFiles: File | File[]) {
+export async function uploadDataset(inputFiles: File | File[], userId: string = "user_demo") {
   const formData = new FormData();
   const fileArray = Array.isArray(inputFiles) ? inputFiles : [inputFiles];
   
@@ -86,8 +86,8 @@ export async function uploadDataset(inputFiles: File | File[]) {
   // Automatically save project & activity log to Convex Cloud DB
   if (data && data.audit) {
     const filename = data.filename || fileArray[0]?.name || "dataset.csv";
-    saveConvexProject(`Project - ${filename}`, filename, data.audit.total_rows, data.columns.length, data.audit.quality_score);
-    saveConvexActivity("Uploaded Dataset", `File '${filename}' (${data.audit.total_rows} rows) uploaded and audited.`);
+    saveConvexProject(`Project - ${filename}`, filename, data.audit.total_rows, data.columns.length, data.audit.quality_score, userId);
+    saveConvexActivity("Uploaded Dataset", `File '${filename}' (${data.audit.total_rows} rows) uploaded and audited.`, userId);
   }
 
   return data;

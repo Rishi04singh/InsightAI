@@ -192,6 +192,10 @@ interface AppContextType {
   t: (key: string) => string;
   showUserModal: boolean;
   setShowUserModal: (show: boolean) => void;
+  theme: string;
+  setTheme: (theme: string) => void;
+  isMobileMenuOpen: boolean;
+  setIsMobileMenuOpen: (open: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -201,6 +205,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const defaultKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || "";
   const [apiKey, setApiKey] = useState<string>(defaultKey);
   const [language, setLanguage] = useState<string>("English");
+  const [theme, setThemeState] = useState<string>("dark");
   const [user, setUser] = useState<UserProfile>({
     name: "Rishi Singh",
     email: "rishi@insightai.io",
@@ -214,6 +219,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (savedKey) setApiKey(savedKey);
     else setApiKey(defaultKey);
 
+    const savedTheme = localStorage.getItem("insightai_theme") || "dark";
+    setThemeState(savedTheme);
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
     const savedUser = localStorage.getItem("insightai_user");
     if (savedUser) {
       try {
@@ -225,6 +234,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateApiKey = (key: string) => {
     setApiKey(key);
     localStorage.setItem("gemini_api_key", key);
+  };
+
+  const updateTheme = (newTheme: string) => {
+    setThemeState(newTheme);
+    localStorage.setItem("insightai_theme", newTheme);
+    document.documentElement.setAttribute("data-theme", newTheme);
   };
 
   const loginUser = (email: string, name?: string) => {
@@ -256,6 +271,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const [showUserModal, setShowUserModal] = useState<boolean>(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   return (
     <AppContext.Provider
@@ -272,6 +288,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         t,
         showUserModal,
         setShowUserModal,
+        theme,
+        setTheme: updateTheme,
+        isMobileMenuOpen,
+        setIsMobileMenuOpen,
       }}
     >
       {children}

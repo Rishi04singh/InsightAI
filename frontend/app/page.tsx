@@ -28,12 +28,14 @@ import {
   Trophy
 } from "lucide-react";
 import Link from "next/link";
+import { useUser } from "@clerk/nextjs";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, AreaChart, Area, LineChart, Line, ScatterChart, Scatter, Legend } from "recharts";
 
 const COLORS = ["#6366f1", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b", "#3b82f6", "#06b6d4"];
 
 export default function Dashboard() {
   const { activeDataset, setActiveDataset } = useApp();
+  const { user } = useUser();
   const [loadingSample, setLoadingSample] = useState(false);
   const [analyzingDashboard, setAnalyzingDashboard] = useState(false);
   const [generatedDashboard, setGeneratedDashboard] = useState<any>(null);
@@ -148,7 +150,8 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
       }
 
       const file = new File([csvContent], `sample_${sampleName}.csv`, { type: "text/csv" });
-      const data = await uploadDataset(file);
+      const userId = user?.primaryEmailAddress?.emailAddress || user?.id || "user_demo";
+      const data = await uploadDataset(file, userId);
       setActiveDataset(data);
       await handleGenerateDashboard(data.dataset_id);
     } catch (err: any) {
@@ -414,15 +417,15 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
           {/* AI Analyzed Dynamic Charts */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {dynamicCharts.map((chart: any, idx: number) => (
-              <div key={idx} className="glass-card p-6 rounded-3xl border border-slate-800 space-y-4">
+              <div key={idx} className="glass-card p-6 rounded-3xl border border-slate-800 space-y-4 min-w-0">
                 <h3 className="text-sm font-bold text-white flex items-center justify-between border-b border-slate-800/80 pb-3">
-                  <span>{chart.title}</span>
-                  <span className="text-[10px] text-indigo-400 font-mono uppercase bg-indigo-500/10 px-2 py-0.5 rounded">
+                  <span className="truncate">{chart.title}</span>
+                  <span className="text-[10px] text-indigo-400 font-mono uppercase bg-indigo-500/10 px-2 py-0.5 rounded shrink-0 ml-2">
                     {chart.chart_type}
                   </span>
                 </h3>
 
-                <div className="h-64 w-full pt-2">
+                <div className="h-64 w-full pt-2 min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     {chart.chart_type === "pie" ? (
                       <PieChart>
@@ -457,10 +460,10 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} />
-                        <YAxis stroke="#64748b" fontSize={11} />
+                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} />
+                        <YAxis stroke="#64748b" fontSize={11} width={45} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} />
                         <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} />
-                        <Area type="monotone" dataKey={chart.y_key} stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill={`url(#grad_${idx})`} />
+                        <Area type="monotone" dataKey={chart.y_key} stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill={`url(#grad_${idx})`} isAnimationActive={false} />
                       </AreaChart>
                     ) : chart.chart_type === "scatter" ? (
                       <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
@@ -473,10 +476,10 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                     ) : (
                       <BarChart data={chart.data}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} />
-                        <YAxis stroke="#64748b" fontSize={11} />
+                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} />
+                        <YAxis stroke="#64748b" fontSize={11} width={45} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} />
                         <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} />
-                        <Bar dataKey={chart.y_key} fill="#6366f1" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey={chart.y_key} fill="#6366f1" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     )}
                   </ResponsiveContainer>

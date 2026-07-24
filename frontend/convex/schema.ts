@@ -6,6 +6,7 @@ export default defineSchema({
     name: v.string(),
     email: v.string(),
     role: v.string(), // "admin" | "user"
+    password: v.optional(v.string()), // Added for existing users
     avatarUrl: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_email", ["email"]),
