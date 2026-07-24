@@ -28,10 +28,24 @@ import {
   Trophy
 } from "lucide-react";
 import Link from "next/link";
+import { motion, Variants } from "framer-motion";
 import { useUser } from "@clerk/nextjs";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, AreaChart, Area, LineChart, Line, ScatterChart, Scatter, Legend } from "recharts";
 
 const COLORS = ["#6366f1", "#a855f7", "#ec4899", "#14b8a6", "#f59e0b", "#3b82f6", "#06b6d4"];
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+};
 
 export default function Dashboard() {
   const { activeDataset, setActiveDataset } = useApp();
@@ -194,12 +208,23 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
   };
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
+    <div className="space-y-8 max-w-7xl mx-auto pb-12">
       {/* Hero Welcome Header */}
-      <div className="relative overflow-hidden glass-card p-8 rounded-3xl border border-indigo-500/20 bg-gradient-to-r from-indigo-950/60 via-slate-950 to-purple-950/40 glow-subtle">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.98, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        className="relative overflow-hidden glass-card p-8 rounded-3xl border border-indigo-500/30 glow-subtle shadow-2xl shadow-indigo-900/20"
+        style={{
+          backgroundImage: `linear-gradient(to right, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.9)), url('/hero_ai_bg.png')`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundBlendMode: 'overlay'
+        }}
+      >
         {/* Glow Circles */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -243,7 +268,7 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Dynamic AI Generated Dashboard Canvas with PowerBI Slicers */}
       {generatedDashboard && (
@@ -425,7 +450,55 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                   </span>
                 </h3>
 
-                <div className="h-64 w-full pt-2 min-w-0">
+                <div className="h-64 w-full pt-2 min-w-0 flex flex-col">
+                  {chart.chart_type === "heatmap" ? (
+                    <div className="flex-1 overflow-auto p-1 custom-scrollbar">
+                      {(!chart.x || !chart.z || chart.x.length === 0) ? (
+                        <div className="text-[10px] text-slate-500 italic text-center py-4">No correlation data</div>
+                      ) : (
+                        <div className="flex flex-col gap-1 min-w-max">
+                          <div className="flex items-start gap-1">
+                            <div className="flex items-center justify-center shrink-0 w-6" style={{ writingMode: "vertical-lr", transform: "rotate(180deg)", height: `${chart.z.length * 32}px` }}>
+                              <span className="text-[8px] font-semibold text-slate-500 uppercase tracking-widest whitespace-nowrap">Y-Axis</span>
+                            </div>
+                            <div className="grid gap-0.5 flex-1" style={{ gridTemplateColumns: `auto repeat(${chart.x.length}, minmax(40px, 1fr))` }}>
+                              <div className="p-0.5 text-[8px] text-slate-600 flex items-end justify-end">r \ c</div>
+                              {chart.x.map((colHeader: string) => (
+                                <div key={`col-${colHeader}`} className="px-1 py-1 font-bold text-center text-indigo-300 text-[8px] bg-indigo-950/60 rounded border border-indigo-800/60 truncate" title={colHeader}>
+                                  {colHeader.length > 6 ? colHeader.substring(0, 6) + '..' : colHeader}
+                                </div>
+                              ))}
+                              {chart.z.map((row: number[], rIdx: number) => (
+                                <React.Fragment key={`row-${rIdx}`}>
+                                  <div className="px-1 py-1 font-bold text-right text-indigo-300 text-[8px] bg-indigo-950/60 rounded border border-indigo-800/60 flex items-center justify-end truncate" title={chart.y[rIdx]}>
+                                    {chart.y[rIdx].length > 6 ? chart.y[rIdx].substring(0, 6) + '..' : chart.y[rIdx]}
+                                  </div>
+                                  {row.map((val: number, cIdx: number) => {
+                                    const safeVal = val || 0;
+                                    const absVal = Math.abs(safeVal);
+                                    const isPositive = safeVal >= 0;
+                                    const isSelf = rIdx === cIdx;
+                                    return (
+                                      <div key={`cell-${rIdx}-${cIdx}`} className="rounded text-center font-mono font-bold text-[9px] transition-transform hover:scale-110 border flex items-center justify-center cursor-default shadow-sm"
+                                        style={{
+                                          height: "32px",
+                                          backgroundColor: isSelf ? "rgba(99,102,241,1)" : isPositive ? `rgba(99,102,241,${Math.max(0.15, absVal)})` : `rgba(244,63,94,${Math.max(0.15, absVal)})`,
+                                          borderColor: isSelf ? "rgba(165,180,252,0.6)" : "rgba(51,65,85,0.3)",
+                                          color: "#ffffff"
+                                        }}
+                                        title={`${chart.y[rIdx]} vs ${chart.x[cIdx]}: ${safeVal > 0 ? "+" : ""}${safeVal}`}>
+                                        {safeVal > 0 ? `+${safeVal}` : safeVal}
+                                      </div>
+                                    );
+                                  })}
+                                </React.Fragment>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     {chart.chart_type === "pie" ? (
                       <PieChart>
@@ -452,7 +525,7 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                         </Pie>
                       </PieChart>
                     ) : chart.chart_type === "line" ? (
-                      <AreaChart data={chart.data}>
+                      <AreaChart data={chart.data} margin={{ top: 10, right: 30, bottom: 20, left: 10 }}>
                         <defs>
                           <linearGradient id={`grad_${idx}`} x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.8}/>
@@ -460,29 +533,30 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} />
-                        <YAxis stroke="#64748b" fontSize={11} width={45} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} />
+                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} label={{ value: chart.x_key, position: 'insideBottom', offset: -15, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
+                        <YAxis stroke="#64748b" fontSize={11} width={60} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} label={{ value: chart.y_key, angle: -90, position: 'insideLeft', offset: -5, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
                         <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} />
                         <Area type="monotone" dataKey={chart.y_key} stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill={`url(#grad_${idx})`} isAnimationActive={false} />
                       </AreaChart>
                     ) : chart.chart_type === "scatter" ? (
-                      <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
+                      <ScatterChart margin={{ top: 10, right: 30, bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis type="number" dataKey={chart.x_key} stroke="#64748b" fontSize={11} name={chart.x_key} />
-                        <YAxis type="number" dataKey={chart.y_key} stroke="#64748b" fontSize={11} name={chart.y_key} />
+                        <XAxis type="number" dataKey={chart.x_key} stroke="#64748b" fontSize={11} name={chart.x_key} label={{ value: chart.x_key, position: 'insideBottom', offset: -15, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
+                        <YAxis type="number" dataKey={chart.y_key} stroke="#64748b" fontSize={11} name={chart.y_key} width={60} label={{ value: chart.y_key, angle: -90, position: 'insideLeft', offset: -5, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
                         <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} cursor={{ strokeDasharray: '3 3' }} />
                         <Scatter name={chart.title} data={chart.data} fill="#c084fc" />
                       </ScatterChart>
                     ) : (
-                      <BarChart data={chart.data}>
+                      <BarChart data={chart.data} margin={{ top: 10, right: 30, bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} />
-                        <YAxis stroke="#64748b" fontSize={11} width={45} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} />
+                        <XAxis dataKey={chart.x_key} stroke="#64748b" fontSize={11} tick={{ fontSize: 10 }} tickMargin={8} minTickGap={15} label={{ value: chart.x_key, position: 'insideBottom', offset: -15, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
+                        <YAxis stroke="#64748b" fontSize={11} width={60} tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value} label={{ value: chart.y_key, angle: -90, position: 'insideLeft', offset: -5, fill: '#94a3b8', fontSize: 10, className: 'uppercase tracking-wider' }} />
                         <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} />
                         <Bar dataKey={chart.y_key} fill="#6366f1" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     )}
                   </ResponsiveContainer>
+                  )}
                 </div>
               </div>
             ))}
@@ -545,8 +619,13 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
       )}
 
       {/* KPI Stats Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-card glass-card-hover p-6 rounded-2xl border border-slate-800/80 space-y-3">
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        <motion.div variants={itemVariants} whileHover={{ y: -5, scale: 1.02 }} className="glass-card p-6 rounded-2xl border border-slate-800/80 space-y-3 cursor-default transition-colors hover:border-emerald-500/40 hover:shadow-lg hover:shadow-emerald-500/10">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-semibold uppercase tracking-wider">Quality Score</span>
             <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
@@ -559,9 +638,9 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
           <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
             <span>Health Check: Excellent</span>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-card-hover p-6 rounded-2xl border border-slate-800/80 space-y-3">
+        <motion.div variants={itemVariants} whileHover={{ y: -5, scale: 1.02 }} className="glass-card p-6 rounded-2xl border border-slate-800/80 space-y-3 cursor-default transition-colors hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/10">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-semibold uppercase tracking-wider">Active Rows</span>
             <div className="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
@@ -572,9 +651,9 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
             {activeDataset ? activeDataset.audit.total_rows.toLocaleString() : "14,280"}
           </div>
           <div className="text-[11px] text-indigo-400 font-semibold">Ready for AI Insights</div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-card-hover p-6 rounded-2xl border border-slate-800/80 space-y-3">
+        <motion.div variants={itemVariants} whileHover={{ y: -5, scale: 1.02 }} className="glass-card p-6 rounded-2xl border border-slate-800/80 space-y-3 cursor-default transition-colors hover:border-purple-500/40 hover:shadow-lg hover:shadow-purple-500/10">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-semibold uppercase tracking-wider">AutoML Accuracy</span>
             <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
@@ -583,19 +662,19 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
           </div>
           <div className="text-3xl font-extrabold text-white">94.8%</div>
           <div className="text-[11px] text-purple-400 font-semibold">Random Forest & XGBoost</div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card glass-card-hover p-6 rounded-2xl border border-slate-800/80 space-y-3">
+        <motion.div variants={itemVariants} whileHover={{ y: -5, scale: 1.02 }} className="glass-card p-6 rounded-2xl border border-slate-800/80 space-y-3 cursor-default transition-colors hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/10">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs font-semibold uppercase tracking-wider">Anomalies Detected</span>
             <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-white">3 Flagged</div>
+          <div className="text-3xl font-extrabold text-slate-50">3 Flagged</div>
           <div className="text-[11px] text-amber-400 font-semibold">Isolation Forest Engine</div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Analytics Modules Grid */}
       <div className="space-y-5">
@@ -607,8 +686,14 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
           <span className="text-xs text-slate-400 font-medium">Select a module to begin</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <Link href="/upload" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 md:grid-cols-3 gap-5"
+        >
+          <Link href="/upload" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-indigo-500/50 hover:shadow-2xl hover:shadow-indigo-500/20">
             <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition duration-300">
               <Upload className="w-6 h-6" />
             </div>
@@ -621,9 +706,11 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Drag & drop CSV, Excel (.xlsx), or JSON files for instant schema detection and statistical health audits.
               </p>
             </div>
+            </motion.div>
           </Link>
 
-          <Link href="/clean" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+          <Link href="/clean" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-purple-500/50 hover:shadow-2xl hover:shadow-purple-500/20">
             <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition duration-300">
               <Sparkles className="w-6 h-6" />
             </div>
@@ -636,9 +723,11 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Automated duplicate removal, missing value imputation, outlier clipping, and column data type conversions.
               </p>
             </div>
+            </motion.div>
           </Link>
 
-          <Link href="/visualize" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+          <Link href="/visualize" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-500/20">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition duration-300">
               <BarChart2 className="w-6 h-6" />
             </div>
@@ -651,9 +740,11 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Plotly & Recharts bar, pie, scatter, correlation heatmap, histogram, and boxplot charts.
               </p>
             </div>
+            </motion.div>
           </Link>
 
-          <Link href="/chat" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+          <Link href="/chat" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-pink-500/50 hover:shadow-2xl hover:shadow-pink-500/20">
             <div className="w-12 h-12 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400 group-hover:scale-110 transition duration-300">
               <Brain className="w-6 h-6" />
             </div>
@@ -666,9 +757,11 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Ask natural language queries ("Which state has maximum sales?") and get conversational answers with charts.
               </p>
             </div>
+            </motion.div>
           </Link>
 
-          <Link href="/ml" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+          <Link href="/ml" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/20">
             <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-110 transition duration-300">
               <Activity className="w-6 h-6" />
             </div>
@@ -681,9 +774,11 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Train XGBoost, LightGBM, & Random Forest models. View ROC Curves, confusion matrices, and test live predictions.
               </p>
             </div>
+            </motion.div>
           </Link>
 
-          <Link href="/forecast" className="glass-card glass-card-hover p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden">
+          <Link href="/forecast" className="block">
+            <motion.div variants={itemVariants} whileHover={{ y: -8, scale: 1.03, rotateX: 2 }} className="h-full glass-card p-6 rounded-3xl border border-slate-800/80 space-y-4 group relative overflow-hidden transition-colors hover:border-cyan-500/50 hover:shadow-2xl hover:shadow-cyan-500/20">
             <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition duration-300">
               <TrendingUp className="w-6 h-6" />
             </div>
@@ -696,8 +791,9 @@ CUST-008,Female,10,29.75,301.90,Month-to-month,DSL,0`;
                 Predict future revenue, profit, or sales for the next 7 days, 30 days, or 12 months with confidence bounds.
               </p>
             </div>
+            </motion.div>
           </Link>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
